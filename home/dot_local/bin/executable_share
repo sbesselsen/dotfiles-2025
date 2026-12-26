@@ -116,9 +116,10 @@ function main()
     $url = run_cmd("aws s3 presign " . escapeshellarg($target_path) . " --profile=" . escapeshellarg(PROFILE) . " --expires-in " . escapeshellarg($expires_in), $verbose, true);
     $url = rtrim($url);
 
-    shell_exec("echo " . escapeshellarg($url) . " | pbcopy");
-
-    exec("osascript -e " . escapeshellarg("display notification " . json_encode("URL copied to clipboard.") . " with title " .json_encode("Shared " . basename($path))));
+    if (PHP_OS_FAMILY === 'Darwin') {
+        shell_exec("echo " . escapeshellarg($url) . " | pbcopy");
+        exec("osascript -e " . escapeshellarg("display notification " . json_encode("URL copied to clipboard.") . " with title " .json_encode("Shared " . basename($path))));
+    }
 
     echo $url;
 }
