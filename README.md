@@ -42,7 +42,7 @@ docker build -f docker/Dockerfile --build-arg BASE_IMAGE=alpine:3.22 -t dotfiles
 docker build -f docker/Dockerfile --build-arg BASE_IMAGE=ubuntu:24.04 -t dotfiles-test:ubuntu .
 ```
 
-Run `docker run --rm -it dotfiles-test:alpine` or `docker run --rm -it dotfiles-test:ubuntu`. Both open a shell as `tester` with the distro packages and chezmoi installed. Inside the container:
+Run `docker run --rm -it dotfiles-test:alpine` or `docker run --rm -it dotfiles-test:ubuntu`. Both open a UTF-8 shell as `tester` with the distro packages and chezmoi installed. The Ubuntu image also installs Starship from its upstream release when the distro package is unavailable. Inside the container:
 
 ```sh
 chezmoi diff

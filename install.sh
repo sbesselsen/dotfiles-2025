@@ -60,5 +60,6 @@ fi
 
 case "$manager" in
     apk) elevate apk add "$@" ;;
-    apt) elevate apt-get install -y "$@" ;;
+    # Minimal Ubuntu/Debian images exclude docs, including older fzf's Zsh scripts.
+    apt) elevate apt-get -o 'DPkg::Options::=--path-include=/usr/share/doc/fzf/examples/*' install -y "$@" ;;
 esac

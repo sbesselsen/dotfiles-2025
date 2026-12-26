@@ -1,3 +1,8 @@
+# Minimal Linux environments (including Alpine containers) may leave the locale unset.
+if [[ $OSTYPE == linux* && -z ${LC_ALL:-${LC_CTYPE:-${LANG:-}}} ]]; then
+    export LANG=C.UTF-8
+fi
+
 # Local commands and asdf shims, including in devcontainers.
 export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$HOME/.local/bin:$PATH"
 fpath=("${ASDF_DATA_DIR:-$HOME/.asdf}/completions" $fpath)
