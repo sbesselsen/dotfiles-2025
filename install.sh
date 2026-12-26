@@ -43,9 +43,10 @@ install_starship() (
         *) printf 'No Starship package or upstream binary available for %s.\n' "$arch" >&2; exit 1 ;;
     esac
 
-    workdir=$(mktemp -d)
-    trap 'rm -rf -- "$workdir"' EXIT
-    cd "$workdir"
+    download_dir=$(mktemp -d)
+    # Clean up the Starship download and extracted binary on success or failure.
+    trap 'rm -rf -- "$download_dir"' EXIT
+    cd "$download_dir"
 
     printf 'Installing Starship %s from its upstream release.\n' "$version"
     archive="starship-$target.tar.gz"

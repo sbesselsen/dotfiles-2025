@@ -15,14 +15,5 @@ if [ ! -d "$TEMPLATE_DIR" ]; then
     exit 1
 fi
 
-# Reserve the destination so an existing project configuration stays untouched.
-if ! mkdir ./.devcontainer; then
-    exit 1
-fi
-
-if ! cp -R "$TEMPLATE_DIR/." ./.devcontainer; then
-    rm -rf ./.devcontainer
-    exit 1
-fi
-
+cp -R "$TEMPLATE_DIR" ./.devcontainer || exit 1
 echo "Devcontainer initialized from template '$TEMPLATE_NAME'."
