@@ -1,64 +1,64 @@
 #!/bin/sh
-# Install dependencies
-if command -v brew >/dev/null 2>&1; then
-    brew install asdf bat btop curl eza fd fzf git jq pv ripgrep shellcheck starship tealdeer wget
-fi
+# Optional machine setup. Run chezmoi separately to install the dotfiles.
+set -eu
+
+elevate() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo "$@"
+    elif command -v doas >/dev/null 2>&1; then
+        doas "$@"
+    else
+        echo 'Run this as root or install and configure sudo or doas.' >&2
+        return 1
+    fi
+}
 
 if command -v apk >/dev/null 2>&1; then
-    SUDO=sudo
-    if command -v doas >/dev/null 2>&1; then
-        SUDO=doas
-    fi
-    $SUDO apk add bat btop curl eza fd fzf git jq less pv ripgrep shellcheck starship wget zsh
-
-    $SUDO apk add \
-    --no-cache \
-    --repository http://dl-cdn.alpinelinux.org/alpine/edge/testing \
-    --repository http://dl-cdn.alpinelinux.org/alpine/edge/main \
-    asdf tealdeer
+    manager=apk
+    elevate apk update
+elif command -v apt-get >/dev/null 2>&1; then
+    manager=apt
+    elevate apt-get update
+elif command -v brew >/dev/null 2>&1; then
+    brew install asdf bat btop curl eza fd fzf git jq pv ripgrep shellcheck starship tealdeer wget
+    exit
+else
+    echo 'No supported package manager found (apk, apt-get, or brew).' >&2
+    exit 1
 fi
 
-if command -v apt-get >/dev/null 2>&1; then
-    # Install dependencies for Debian/Ubuntu
-    SUDO=sudo
+available() {
+    case "$manager" in
+        apk) apk search -x -q "$1" | grep -Fxq "$1" ;;
+        apt) apt-cache show --no-all-versions "$1" 2>/dev/null | grep -Fxq "Package: $1" ;;
+    esac
+}
 
-    # Add repository for eza
-    $SUDO mkdir -p /etc/apt/keyrings
-    wget -qO- https://raw.githubusercontent.com/eza-community/eza/main/deb.asc | $SUDO gpg --dearmor -o /etc/apt/keyrings/gierens.gpg
-    echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" | $SUDO tee /etc/apt/sources.list.d/gierens.list
-    $SUDO chmod 644 /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list
+set -- bash ca-certificates curl git less wget zsh
 
-    $SUDO apt-get update
-    $SUDO apt-get install -y bat btop curl eza fd-find fzf git jq less pv ripgrep shellcheck wget zsh
-    $SUDO apt-get install -y tldr
-    $SUDO apt-get install -y tealdeer
-
-    # Install Starship
-    curl https://starship.rs/install.sh > install_starship.sh
-    chmod +x install_starship.sh
-    $SUDO ./install_starship.sh -y
-
-    if [ ! -f /usr/bin/bat ] && [ -f /usr/bin/batcat ]; then
-        $SUDO ln -s /usr/bin/batcat /usr/local/bin/bat
+# Pick the first available name from each group using only enabled repositories.
+for alternatives in asdf bat btop 'eza exa' 'fd fd-find' fzf jq pv ripgrep shellcheck starship 'tealdeer tldr'; do
+    selected=
+    for package in $alternatives; do
+        if available "$package"; then
+            selected=$package
+            set -- "$@" "$package"
+            break
+        fi
+    done
+    if [ -z "$selected" ]; then
+        printf 'Skipping unavailable package: %s\n' "$alternatives" >&2
     fi
+done
+
+# For older Alpine fzf releases without built-in Zsh integration.
+if [ "$manager" = apk ] && available fzf && available fzf-zsh-plugin; then
+    set -- "$@" fzf-zsh-plugin
 fi
 
-# Initialize components
-tldr --update
-
-# Set up symlinks
-DIR="$(dirname "$0")"
-DIR="$(realpath "$DIR")"
-
-mkdir -p "$HOME/.config"
-
-ln -sf "$DIR/config/starship/starship.toml" "$HOME/.config/starship.toml"
-ln -sf "$DIR/config/zsh/.zshrc" "$HOME/.zshrc"
-
-mkdir -p "$HOME/.config/btop/themes"
-ln -sf "$DIR/config/btop/catppuccin-frappe.theme" "$HOME/.config/btop/themes/catppuccin-frappe.theme"
-echo 'color_theme = "catppuccin-frappe"' >> "$HOME/.config/btop/btop.conf"
-
-# Bat theme
-wget -P "$(bat --config-dir)/themes" https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Frappe.tmTheme
-bat cache --build
+case "$manager" in
+    apk) elevate apk add "$@" ;;
+    apt) elevate apt-get install -y "$@" ;;
+esac

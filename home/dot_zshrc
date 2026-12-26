@@ -1,34 +1,45 @@
-alias kns="kubie ns"
-alias kctx="kubie ctx"
-alias k="kubectl"
-alias ls='eza'
-alias man='tldr'
-alias cat='bat'
-alias l='ls -la'
-alias cl='bat -n -l'
-alias c='bat -n'
-alias p='pnpm'
-
-cdr() {
-  root_dir="$(git rev-parse --show-toplevel)"
-  if [[ "$1" = "-l" ]]; then
-    ls $root_dir
-  else
-    cd $root_dir/$1
-  fi
-}
-
-# Make my own scripts accessible on the path.
-export PATH="$PATH:$HOME/.dotfiles/scripts"
-
-# Support local paths in devcontainers etc.
-export PATH="$HOME/.local/bin:$PATH"
+# Local commands and asdf shims, including in devcontainers.
+export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$HOME/.local/bin:$PATH"
+fpath=("${ASDF_DATA_DIR:-$HOME/.asdf}/completions" $fpath)
 
 if [ -d /opt/homebrew ]; then
     # Use some tools from Homebrew instead of the system ones.
     export PATH="/opt/homebrew/opt/curl/bin:$PATH"
     export PATH="/opt/homebrew/opt/mysql-client/bin:$PATH"
 fi
+
+alias kns="kubie ns"
+alias kctx="kubie ctx"
+alias k="kubectl"
+if (( $+commands[eza] )); then
+    alias ls='eza'
+elif (( $+commands[exa] )); then
+    alias ls='exa'
+fi
+if (( $+commands[tldr] )); then
+    alias man='tldr'
+fi
+if (( $+commands[bat] )); then
+    alias cat='bat'
+    alias cl='bat -n -l'
+    alias c='bat -n'
+elif (( $+commands[batcat] )); then
+    alias cat='batcat'
+    alias cl='batcat -n -l'
+    alias c='batcat -n'
+fi
+alias l='ls -la'
+alias p='pnpm'
+
+cdr() {
+  local root_dir
+  root_dir="$(git rev-parse --show-toplevel)" || return
+  if [[ "$1" = "-l" ]]; then
+    ls -- "$root_dir"
+  else
+    cd -- "$root_dir/$1"
+  fi
+}
 
 # AWS profile selection (from oh-my-zsh aws plugin)
 function awsenv() {
@@ -71,21 +82,29 @@ function kctxreset() {
 
 setopt HIST_IGNORE_SPACE
 
-eval "$(starship init zsh)"
-
 # Nice highlighting for bat (aliased by cat)
 export BAT_THEME="Catppuccin Frappe"
 
-source <(fzf --zsh)
-
-# asdf - The version manager for the shell
-export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
-fpath=(${ASDF_DATA_DIR:-$HOME/.asdf}/completions $fpath)
 autoload -Uz compinit && compinit
 
-# Disable NodeJS on my main machine; only allow in dev containers
-if command -v brew >/dev/null 2>&1; then
-    asdf set -u nodejs system
+if (( $+commands[fzf] )); then
+    if fzf_init=$(fzf --zsh 2>/dev/null); then
+        eval "$fzf_init"
+        unset fzf_init
+    else
+        # Older Ubuntu/Debian and Alpine packages ship separate integration files.
+        for fzf_dir in /usr/share/doc/fzf/examples /usr/share/zsh/plugins/fzf; do
+            [[ -r "$fzf_dir/key-bindings.zsh" ]] || continue
+            [[ ! -r "$fzf_dir/completion.zsh" ]] || source "$fzf_dir/completion.zsh"
+            source "$fzf_dir/key-bindings.zsh"
+            break
+        done
+        unset fzf_dir fzf_init
+    fi
+fi
+
+if (( $+commands[starship] )); then
+    eval "$(starship init zsh)"
 fi
 
 # Make `less` handle unicode properly (for paging things with Nerd font glyphs)

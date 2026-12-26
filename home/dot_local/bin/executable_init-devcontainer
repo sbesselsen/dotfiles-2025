@@ -8,13 +8,21 @@ if ! echo "$TEMPLATE_NAME" | grep -Eq '^[a-zA-Z0-9_-]+$'; then
     exit 1
 fi
 
-TEMPLATE_DIR="$(dirname "$0")/../devcontainer-templates/$TEMPLATE_NAME"
+TEMPLATE_DIR="$HOME/.local/share/devcontainer-templates/$TEMPLATE_NAME/.devcontainer"
 
 if [ ! -d "$TEMPLATE_DIR" ]; then
     echo "Error: Template '$TEMPLATE_NAME' does not exist."
     exit 1
 fi
 
-# Create the new devcontainer directory under the pwd from the template
-cp -r "$TEMPLATE_DIR/.devcontainer" "./.devcontainer"
+# Reserve the destination so an existing project configuration stays untouched.
+if ! mkdir ./.devcontainer; then
+    exit 1
+fi
+
+if ! cp -R "$TEMPLATE_DIR/." ./.devcontainer; then
+    rm -rf ./.devcontainer
+    exit 1
+fi
+
 echo "Devcontainer initialized from template '$TEMPLATE_NAME'."
