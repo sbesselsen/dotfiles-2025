@@ -1,8 +1,9 @@
 # Dotfiles
 
-Install [chezmoi](https://www.chezmoi.io/install/), then run these from the repo root to install the tools and apply the dotfiles:
+From the repo root, run this as the user whose dotfiles you want to set up:
 
 ```sh
-./install.sh
-chezmoi --source "$PWD" apply
+./setup.sh
 ```
+
+It runs `install.sh`, installs chezmoi if needed, and applies the dotfiles.
