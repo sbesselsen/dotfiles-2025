@@ -33,6 +33,25 @@ If you install bat after applying your dotfiles, run the same `chezmoi apply` co
 - `kube-external-forward` needs Bash, `kubectl`, and a Kubernetes context with the necessary permissions.
 - `share` needs PHP, AWS CLI, and the configured S3 bucket and AWS profile. It prints the URL on Linux; on macOS it also uses the clipboard and shows a notification.
 
+## Try it in Docker
+
+From the repository root, build either image (or both):
+
+```sh
+docker build -f docker/Dockerfile --build-arg BASE_IMAGE=alpine:3.22 -t dotfiles-test:alpine .
+docker build -f docker/Dockerfile --build-arg BASE_IMAGE=ubuntu:24.04 -t dotfiles-test:ubuntu .
+```
+
+Run `docker run --rm -it dotfiles-test:alpine` or `docker run --rm -it dotfiles-test:ubuntu`. Both open a shell as `tester` with the distro packages and chezmoi installed. Inside the container:
+
+```sh
+chezmoi diff
+chezmoi apply
+exec zsh
+```
+
+To try a bundled template from Zsh, run `mkdir -p ~/demo && cd ~/demo && init-devcontainer nodejs`. Each new container starts with a fresh home.
+
 ## Possible improvements
 
 - Add CI smoke tests that apply to clean Ubuntu LTS and Alpine homes and start Zsh with and without the optional tools.
