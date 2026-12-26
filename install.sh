@@ -44,17 +44,20 @@ install_starship() (
     esac
 
     download_dir=$(mktemp -d)
-    # Clean up the Starship download and extracted binary on success or failure.
-    trap 'rm -rf -- "$download_dir"' EXIT
-    cd "$download_dir"
-
     printf 'Installing Starship %s from its upstream release.\n' "$version"
     archive="starship-$target.tar.gz"
-    curl -fsSL "https://github.com/starship/starship/releases/download/v$version/$archive" -o "$archive"
-    printf '%s  %s\n' "$checksum" "$archive" | sha256sum -c -
-    tar -xzf "$archive" starship
-    elevate mkdir -p /usr/local/bin
-    elevate install -m 0755 starship /usr/local/bin/starship
+    archive_path="$download_dir/$archive"
+
+    status=0
+    curl -fsSL "https://github.com/starship/starship/releases/download/v$version/$archive" -o "$archive_path" &&
+        printf '%s  %s\n' "$checksum" "$archive_path" | sha256sum -c - &&
+        tar -xzf "$archive_path" -C "$download_dir" starship &&
+        elevate mkdir -p /usr/local/bin &&
+        elevate install -m 0755 "$download_dir/starship" /usr/local/bin/starship ||
+        status=$?
+
+    rm -rf -- "$download_dir"
+    exit "$status"
 )
 
 if command -v apk >/dev/null 2>&1; then
