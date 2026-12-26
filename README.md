@@ -25,7 +25,9 @@ If you used the old installer, switch to this branch in a separate checkout or b
 
 ## Optional machine setup
 
-From the source checkout (`cd "$(chezmoi source-path)/.."` if you used the remote setup), run `./install.sh` for the tools. It uses the distro's enabled repositories on Ubuntu/Debian and Alpine, or Homebrew on macOS. On Ubuntu, enable `universe` for more tools; on Alpine, enable `community` for **your Alpine release** if needed. Package availability varies by release and architecture. For example, older Ubuntu releases ship `batcat` and `fdfind`, and may have neither `eza` nor `starship`. Zsh falls back to the system commands and its default prompt where appropriate.
+From the source checkout (`cd "$(chezmoi source-path)/.."` if you used the remote setup), run `./install.sh` for the tools. It uses the distro's enabled repositories on Ubuntu/Debian and Alpine, or Homebrew on macOS. On Ubuntu, enable `universe` for more tools; on Alpine, enable `community` for **your Alpine release** if needed. Package availability varies by release and architecture. For example, older Ubuntu releases ship `batcat` and `fdfind` and may not have `eza`.
+
+On Linux, `install.sh` keeps an existing Starship on your `PATH`, or installs the distro package if available. If there is no package (for example, Ubuntu 24.04), it downloads a pinned, checksum-verified Starship release to install in `/usr/local/bin`. The upstream fallback covers x86-64, ARM64, 32-bit ARM hard-float, and 32-bit x86.
 
 If you install bat after applying your dotfiles, run the same `chezmoi apply` command again to build the theme cache. Run `tldr --update` if you want to populate the optional TLDR cache, and start `zsh` to use the configuration. Changing your login shell is a separate choice. If you use asdf and want it to defer to system Node.js outside your projects, run `asdf set -u nodejs system` once with a current asdf and the Node.js plugin installed.
 
@@ -42,7 +44,7 @@ docker build -f docker/Dockerfile --build-arg BASE_IMAGE=alpine:3.22 -t dotfiles
 docker build -f docker/Dockerfile --build-arg BASE_IMAGE=ubuntu:24.04 -t dotfiles-test:ubuntu .
 ```
 
-Run `docker run --rm -it dotfiles-test:alpine` or `docker run --rm -it dotfiles-test:ubuntu`. Both open a UTF-8 shell as `tester` with the distro packages and chezmoi installed. The Ubuntu image also installs Starship from its upstream release when the distro package is unavailable. Inside the container:
+Run `docker run --rm -it dotfiles-test:alpine` or `docker run --rm -it dotfiles-test:ubuntu`. Both use `install.sh` to install the tools and open a UTF-8 shell as `tester` with chezmoi installed. Inside the container:
 
 ```sh
 chezmoi diff
@@ -55,5 +57,5 @@ To try a bundled template from Zsh, run `mkdir -p ~/demo && cd ~/demo && init-de
 ## Possible improvements
 
 - Add CI smoke tests that apply to clean Ubuntu LTS and Alpine homes and start Zsh with and without the optional tools.
-- Install newer Starship or eza separately from verified upstream releases on hosts where distro packages are too old or unavailable.
+- Offer a verified upstream install for eza on hosts where the distro package is unavailable.
 - Make the S3 bucket and AWS profile configurable before sharing this setup with other users.
